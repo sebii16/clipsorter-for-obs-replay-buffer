@@ -65,7 +65,8 @@ extern "C" void check_for_updates(const char *current_version) {
     std::string latest = extract_tag_name(json);
 
     if (!latest.empty() && latest != current_version) {
-      printf("Update available: %s\n\n", latest.c_str());
+      printf("Update available here: https://github.com/sebii16/clipsorter-for-obs-replay-buffer/releases/tag/%s\n\n", latest.c_str());
+      return;
     }
 
     puts("No updates available\n");
