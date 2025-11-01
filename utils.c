@@ -1,4 +1,6 @@
 #include "utils.h"
+#include <stdarg.h>
+#include <stdio.h>
 
 bool item_exists(const char *path, uint8_t type) {
   DWORD attr = GetFileAttributesA(path);
@@ -29,4 +31,17 @@ bool create_dir(wchar_t *path) {
   }
 
   return true;
+}
+
+void print_error(const wchar_t *msg, ...) {
+  va_list ap;
+  va_start(ap, msg);
+
+  fwprintf(stderr, L"%lserror%ls: ", allow_colors ? COLOR_RED : L"", allow_colors ? COLOR_RESET : L"");
+
+  vfwprintf(stderr, msg, ap);
+
+  fputwc(L'\n', stderr);
+
+  va_end(ap);
 }

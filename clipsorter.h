@@ -5,9 +5,6 @@
 #include <stdint.h>
 #include <stdio.h>
 
-extern bool allow_colors;
-#define COLOR_RED L"\033[31m"
-#define COLOR_RESET L"\033[0m"
 #define CONFIG_FILE ".\\clipsorter.ini"
 
 typedef struct {

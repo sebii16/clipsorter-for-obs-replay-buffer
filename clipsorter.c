@@ -70,15 +70,15 @@ int create_default_config(void) {
 
   wchar_t *clip_folder = get_clip_folder();
 
-  if (fwprintf(fp, L"[Config]\nclip_folder=%ls\nuse_conhost=false\ncheck_for_updates=true", clip_folder ? clip_folder : L"") < 0) {
-    //PRINT_ERROR("Creating config file failed");
+  if (fwprintf(fp, L"[Config]\nclip_folder=%ls\nuse_conhost=false\ncheck_for_updates=true\nallow_colors=true", clip_folder ? clip_folder : L"") < 0) {
+    print_error(L"Creating config file failed");
     return -1;
   }
 
   fclose(fp);
 
   if (!clip_folder) {
-    //PRINT_ERROR("Clip folder detection failed. Please set it manually in %hs. Exiting...", CONFIG_FILE);
+    print_error(L"Clip folder detection failed. Please set it manually in %hs. Exiting...", CONFIG_FILE);
     Sleep(2000);
     return -1;
   }
@@ -97,6 +97,7 @@ config_t load_config(void) {
     cfg.flags |= FLAG_USE_CONHOST;
   if (GetPrivateProfileBool("Config", "check_for_updates", true, CONFIG_FILE))
     cfg.flags |= FLAG_CHECK_FOR_UPDATES;
+  allow_colors = GetPrivateProfileBool("Config", "allow_colors", true, CONFIG_FILE);
   GetPrivateProfileStringA("Config", "clip_folder", NULL, cfg.clip_folder, sizeof(cfg.clip_folder), CONFIG_FILE);
 
   return cfg;
@@ -180,7 +181,7 @@ static int get_current_game(wchar_t *buf, DWORD buf_len) {
   return 1;
 
 error:
-  //PRINT_ERROR("Failed getting game name");
+  print_error(L"Failed getting game name");
   const wchar_t *fallback = L"unknown";
   size_t len_fallback = wcslen(fallback);
   if (len_fallback >= buf_len)
@@ -200,7 +201,7 @@ void start_sorting(config_t *config) {
                             NULL);
 
   if (hDir == INVALID_HANDLE_VALUE) {
-    // PRINT_ERROR("Failed to open %hs", config->clip_folder);
+    print_error(L"Failed to open %hs", config->clip_folder);
     Sleep(2000);
     return;
   }
@@ -210,7 +211,7 @@ void start_sorting(config_t *config) {
   OVERLAPPED ovl = {0};
   ovl.hEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
   if (!ovl.hEvent) {
-    // PRINT_ERROR("Critical error occurred");
+    print_error(L"Critical error occurred");
     return;
   }
 
@@ -220,14 +221,14 @@ void start_sorting(config_t *config) {
 
   while (1) {
     if (!ReadDirectoryChangesW(hDir, buffer, sizeof(buffer), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME, &bytes_returned, &ovl, NULL)) {
-      //PRINT_ERROR("ReadDirectoryChangesW failed: %lu", GetLastError());
+      print_error(L"ReadDirectoryChangesW failed: %lu", GetLastError());
       Sleep(2000);
       break;
     }
 
     DWORD wait = WaitForSingleObject(ovl.hEvent, INFINITE);
     if (wait != WAIT_OBJECT_0) {
-      //  PRINT_ERROR("WaitForSingleObject failed: %lu", GetLastError());
+      print_error(L"WaitForSingleObject failed: %lu", GetLastError());
       Sleep(2000);
       break;
     }
@@ -248,7 +249,7 @@ void start_sorting(config_t *config) {
 
         if (!item_exists_w(dest, ITEM_TYPE_DIR)) {
           if (!create_dir(dest)) {
-            //  PRINT_ERROR("Failed creating %ls", dest);
+            print_error(L"Failed creating %ls", dest);
           }
         }
 

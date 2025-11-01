@@ -1,4 +1,5 @@
 #include "clipsorter.h"
+#include "utils.h"
 
 void check_for_updates(const char *current_version);
 
