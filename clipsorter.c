@@ -1,8 +1,8 @@
 #define _CRT_SECURE_NO_WARNINGS
 #include "clipsorter.h"
+#include "utils.h"
 
 #include <stdlib.h>
-#include <Psapi.h>
 #include <shellapi.h>
 #include <ShlObj.h>
 
@@ -17,27 +17,11 @@
 static uint16_t move_delay = 300;
 bool allow_colors = true;
 
-static inline bool GetPrivateProfileBoolW(const wchar_t *section, const wchar_t *key, bool default_val, const wchar_t *config) {
-  wchar_t buf[6];
-  GetPrivateProfileStringW(section, key, default_val ? L"true" : L"false", buf, _countof(buf), config);
+static inline bool GetPrivateProfileBool(const char *section, const char *key, bool default_val, const char *config) {
+  char buf[6];
+  GetPrivateProfileString(section, key, default_val ? "true" : "false", buf, sizeof(buf), config);
 
-  if (_wcsicmp(buf, L"true") == 0 || wcscmp(buf, L"1") == 0)
-    return true;
-
-  if (_wcsicmp(buf, L"false") == 0 || wcscmp(buf, L"0") == 0)
-    return false;
-
-  return default_val;
-}
-
-static inline bool file_exists(const wchar_t *path) {
-  DWORD attr = GetFileAttributesW(path);
-  return (attr != INVALID_FILE_ATTRIBUTES && !(attr & FILE_ATTRIBUTE_DIRECTORY));
-}
-
-static inline bool dir_exists(const wchar_t *path) {
-  DWORD attr = GetFileAttributesW(path);
-  return (attr != INVALID_FILE_ATTRIBUTES && (attr & FILE_ATTRIBUTE_DIRECTORY));
+  return (_stricmp(buf, "true") == 0 || strcmp(buf, "1") == 0);
 }
 
 static wchar_t *get_clip_folder(void) {
@@ -76,10 +60,10 @@ static wchar_t *get_clip_folder(void) {
 }
 
 int create_default_config(void) {
-  if (file_exists(CONFIG_FILE))
+  if (item_exists(CONFIG_FILE, ITEM_TYPE_FILE))
     return 0;
 
-  FILE *fp = _wfopen(CONFIG_FILE, L"w");
+  FILE *fp = fopen(CONFIG_FILE, "w");
   if (!fp) {
     return -1;
   }
@@ -87,21 +71,21 @@ int create_default_config(void) {
   wchar_t *clip_folder = get_clip_folder();
 
   if (fwprintf(fp, L"[Config]\nclip_folder=%ls\nuse_conhost=false\ncheck_for_updates=true", clip_folder ? clip_folder : L"") < 0) {
-    PRINT_ERROR("Creating config file failed");
+    //PRINT_ERROR("Creating config file failed");
     return -1;
   }
 
   fclose(fp);
 
   if (!clip_folder) {
-    PRINT_ERROR("Clip folder detection failed. Please set it manually in %ls. Exiting...", CONFIG_FILE);
+    //PRINT_ERROR("Clip folder detection failed. Please set it manually in %hs. Exiting...", CONFIG_FILE);
     Sleep(2000);
     return -1;
   }
 
   free(clip_folder);
 
-  wprintf(L"Default config using OBS's output path has been created. You can change all settings in %ls\n\n", CONFIG_FILE);
+  wprintf(L"Default config using OBS's output path has been created. You can change all settings in %hs\n\n", CONFIG_FILE);
 
   return 1;
 }
@@ -109,24 +93,13 @@ int create_default_config(void) {
 config_t load_config(void) {
   config_t cfg = {0};
 
-  if (GetPrivateProfileBoolW(L"Config", L"use_conhost", false, CONFIG_FILE))
+  if (GetPrivateProfileBool("Config", "use_conhost", false, CONFIG_FILE))
     cfg.flags |= FLAG_USE_CONHOST;
-  if (GetPrivateProfileBoolW(L"Config", L"check_for_updates", true, CONFIG_FILE))
+  if (GetPrivateProfileBool("Config", "check_for_updates", true, CONFIG_FILE))
     cfg.flags |= FLAG_CHECK_FOR_UPDATES;
-  GetPrivateProfileStringW(L"Config", L"clip_folder", NULL, cfg.clip_folder, _countof(cfg.clip_folder), CONFIG_FILE);
+  GetPrivateProfileStringA("Config", "clip_folder", NULL, cfg.clip_folder, sizeof(cfg.clip_folder), CONFIG_FILE);
 
   return cfg;
-}
-
-static inline bool create_dir(wchar_t *path) {
-  if (!CreateDirectoryW(path, NULL)) {
-    DWORD err = GetLastError();
-    if (err != 183) {
-      return false;
-    }
-  }
-
-  return true;
 }
 
 static int get_current_game(wchar_t *buf, DWORD buf_len) {
@@ -207,7 +180,7 @@ static int get_current_game(wchar_t *buf, DWORD buf_len) {
   return 1;
 
 error:
-  PRINT_ERROR("Failed getting game name");
+  //PRINT_ERROR("Failed getting game name");
   const wchar_t *fallback = L"unknown";
   size_t len_fallback = wcslen(fallback);
   if (len_fallback >= buf_len)
@@ -218,7 +191,7 @@ error:
 }
 
 void start_sorting(config_t *config) {
-  HANDLE hDir = CreateFileW(config->clip_folder,
+  HANDLE hDir = CreateFileA(config->clip_folder,
                             FILE_LIST_DIRECTORY,
                             FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
                             NULL,
@@ -227,7 +200,7 @@ void start_sorting(config_t *config) {
                             NULL);
 
   if (hDir == INVALID_HANDLE_VALUE) {
-    PRINT_ERROR("Failed to open %ls", config->clip_folder);
+    // PRINT_ERROR("Failed to open %hs", config->clip_folder);
     Sleep(2000);
     return;
   }
@@ -237,24 +210,24 @@ void start_sorting(config_t *config) {
   OVERLAPPED ovl = {0};
   ovl.hEvent = CreateEventW(NULL, FALSE, FALSE, NULL);
   if (!ovl.hEvent) {
-    PRINT_ERROR("Critical error occurred");
+    // PRINT_ERROR("Critical error occurred");
     return;
   }
 
-  wprintf(L"Watching %ls...\n\n", config->clip_folder);
+  printf("Watching %s...\n\n", config->clip_folder);
 
   bool first_fail = true;
 
   while (1) {
     if (!ReadDirectoryChangesW(hDir, buffer, sizeof(buffer), FALSE, FILE_NOTIFY_CHANGE_FILE_NAME, &bytes_returned, &ovl, NULL)) {
-      PRINT_ERROR("ReadDirectoryChangesW failed: %lu", GetLastError());
+      //PRINT_ERROR("ReadDirectoryChangesW failed: %lu", GetLastError());
       Sleep(2000);
       break;
     }
 
     DWORD wait = WaitForSingleObject(ovl.hEvent, INFINITE);
     if (wait != WAIT_OBJECT_0) {
-      PRINT_ERROR("WaitForSingleObject failed: %lu", GetLastError());
+      //  PRINT_ERROR("WaitForSingleObject failed: %lu", GetLastError());
       Sleep(2000);
       break;
     }
@@ -270,12 +243,12 @@ void start_sorting(config_t *config) {
 
         get_current_game(game, _countof(game));
 
-        swprintf_s(dest, MAX_PATH, L"%ls\\%ls\\", config->clip_folder, game);
-        swprintf_s(src, MAX_PATH, L"%ls\\%ls", config->clip_folder, fni->FileName);
+        swprintf_s(dest, MAX_PATH, L"%hs\\%ls\\", config->clip_folder, game);
+        swprintf_s(src, MAX_PATH, L"%hs\\%ls", config->clip_folder, fni->FileName);
 
-        if (!dir_exists(dest)) {
+        if (!item_exists_w(dest, ITEM_TYPE_DIR)) {
           if (!create_dir(dest)) {
-            PRINT_ERROR("Failed creating %ls", dest);
+            //  PRINT_ERROR("Failed creating %ls", dest);
           }
         }
 
@@ -330,9 +303,6 @@ void relaunch_with_conhost(int argc, char **argv) {
 
   strncpy(p, flag, sizeof(argv_joined) - (p - argv_joined) - 1);
   argv_joined[sizeof(argv_joined) - 1] = '\0';
-
-  printf("Relaunching: %s\n", argv_joined);
-  fflush(stdout);
 
   ShellExecuteA(NULL, "open", "conhost.exe", argv_joined, NULL, SW_SHOWNORMAL);
   exit(0);

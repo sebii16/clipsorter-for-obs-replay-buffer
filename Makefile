@@ -1,5 +1,5 @@
 TARGET = clipsorter.exe
-SRC_C = main.c clipsorter.c
+SRC_C = main.c clipsorter.c utils.c
 SRC_CPP = update_checker.cpp
 SRC = $(SRC_C) $(SRC_CPP)
 
@@ -21,8 +21,8 @@ debug: $(BUILD_DIR)
 		/OUT:$(OUT) /DEBUG:FULL /PDB:$(BUILD_DIR)\$(TARGET:.exe=.pdb)
 
 release: $(BUILD_DIR)
-	$(CC) $(SRC_C) $(CFLAGS_C) /c /O2 /MT /GL /DNDEBUG /Fo$(BUILD_DIR)\ 
-	$(CC) $(SRC_CPP) $(CFLAGS_CPP) /c /O2 /MT /GL /DNDEBUG /Fo$(BUILD_DIR)\ 
+	$(CC) $(SRC_C) $(CFLAGS_C) /c /O1 /MT /GL /DNDEBUG /Fo$(BUILD_DIR)\ 
+	$(CC) $(SRC_CPP) $(CFLAGS_CPP) /c /O1 /MT /GL /DNDEBUG /Fo$(BUILD_DIR)\ 
 	link $(BUILD_DIR)\*.obj user32.lib shell32.lib winhttp.lib \
 		/OUT:$(OUT) /INCREMENTAL:NO /OPT:REF /OPT:ICF /DEBUG:NONE /LTCG
 

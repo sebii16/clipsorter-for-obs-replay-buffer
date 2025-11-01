@@ -3,7 +3,7 @@
 void check_for_updates(const char *current_version);
 
 #define NAME "clipsorter"
-#define VERSION "v1.0.0"
+#define VERSION "v1.0.1"
 
 int main(int argc, char **argv) {
   printf("%s %s by sebii16\n\n", NAME, VERSION);

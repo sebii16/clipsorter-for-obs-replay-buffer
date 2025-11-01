@@ -8,17 +8,10 @@
 extern bool allow_colors;
 #define COLOR_RED L"\033[31m"
 #define COLOR_RESET L"\033[0m"
-#define CONFIG_FILE L".\\clipsorter.ini"
-
-#ifndef NDEBUG
-#define PRINT_ERROR(msg, ...) \
-  fwprintf(stderr, L"%lserror%ls: %hs:%d (%hs): " L##msg L"\n", allow_colors ? COLOR_RED : L"", allow_colors ? COLOR_RESET : L"", __FILE__, __LINE__, __func__ __VA_OPT__(, ) __VA_ARGS__);
-#else
-#define PRINT_ERROR(msg, ...) fwprintf(stderr, L"%lserror%ls: " L##msg L"\n", allow_colors ? COLOR_RED : L"", allow_colors ? COLOR_RESET : L"" __VA_OPT__(, ) __VA_ARGS__);
-#endif
+#define CONFIG_FILE ".\\clipsorter.ini"
 
 typedef struct {
-  wchar_t clip_folder[MAX_PATH];
+  char clip_folder[MAX_PATH];
   uint8_t flags;
 } config_t;
 

@@ -2,4 +2,4 @@ build
 *.obj
 *.xml
 *.exe
-utils.*
+config.*
